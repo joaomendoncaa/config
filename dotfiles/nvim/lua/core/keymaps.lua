@@ -1,4 +1,5 @@
 local clipboard = require 'utils.clipboard'
+local comments = require 'utils.comments'
 local misc = require 'utils.misc'
 local snippets = require 'core.snippets'
 local strings = require 'utils.strings'
@@ -27,3 +28,6 @@ key({ 'n', 't' }, '<C-M-j>', f(misc.resize_pane, 'down', 15), { expr = true, sil
 key('n', 'so', misc.resort_md_list, 'Re-[S]ort markd[O]wn list')
 key('n', '<leader>is', snippets.pick, '[S]nippet pick')
 key({ 'n', 'i' }, '<C-.>', misc.yank_paste_and_keep_cursor_in_place, 'Duplicate line keeping [C]ursor in place')
+key('n', 'o', f(comments.open_line, 1), { expr = true, desc = '[O]pen line below, continuing a comment only inside a block' })
+key('n', 'O', f(comments.open_line, -1), { expr = true, desc = '[O]pen line above, continuing a comment only inside a block' })
+key('i', '<CR>', comments.newline, { expr = true, replace_keycodes = true, desc = '[CR] Newline, continuing a comment only inside a block' })
