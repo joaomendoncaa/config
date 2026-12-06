@@ -1,0 +1,19 @@
+#!/bin/bash
+# satty-copy <screenshot.png> — satty's `--copy-command`: saves the PNG payload
+# over <screenshot.png> and copies it. Saving here instead of with
+# --save-after-copy keeps a copy to one notification. satty reuses the copy
+# command for "copy filepath" (text payload), so only a PNG is written back.
+
+set -euo pipefail
+
+target="${1:?usage: satty-copy <screenshot.png>}"
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+cat >"$tmp"
+
+if [[ "$(file -b --mime-type "$tmp")" == "image/png" ]]; then
+	cat "$tmp" >"$target"
+fi
+
+wl-copy <"$tmp"
