@@ -8,7 +8,7 @@
 # a custom path, or "disabled" to turn off. The daemon writes state
 # ("idle", "recording", "transcribing") to this file whenever it changes.
 # Required for `voxtype record toggle` and `voxtype status` commands.
-engine = "cohere"
+engine = "parakeet"
 
 state_file = "auto"
 
@@ -89,12 +89,16 @@ language = "en"
 
 # Translate non-English speech to English
 translate = false
-context_window_optimization = true
+context_window_optimization = false
 mode = "local"
 flash_attention = true
 on_demand_loading = false
 gpu_isolation = false
 eager_processing = true
+# 15 s chunks: measured best accuracy/latency trade-off for Parakeet.
+# 5 s chunks cut words at boundaries and made every engine invent text.
+eager_chunk_secs = 15.0
+eager_overlap_secs = 0.5
 
 # Number of CPU threads for inference (omit for auto-detection)
 # threads = 4
@@ -324,9 +328,9 @@ min_speech_duration_ms = 100  # Minimum speech required
 # output_mode = "clipboard"
 
 [parakeet]
-model = "parakeet-unified-en-0.6b-onnx"
+model = "parakeet-tdt-0.6b-v3"
 on_demand_loading = false
-streaming = true
+streaming = false  # parakeet-tdt-0.6b-v3 is the batch (non-streaming) model
 streaming_chunk_secs = 0.32         # how often partials are emitted
 streaming_left_context_secs = 5.6   # history fed to each chunk
 streaming_right_context_secs = 0.32 # lookahead per chunk
