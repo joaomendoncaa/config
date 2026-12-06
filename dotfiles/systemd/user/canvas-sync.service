@@ -1,0 +1,9 @@
+[Unit]
+Description=Commit and push the shell-canvas document
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/joao/lab/shell-gpui/bin/canvas-sync
+Nice=10
+IOSchedulingClass=idle
