@@ -17,7 +17,7 @@ return {
 
         local key = require('utils.misc').key
         local commands = require 'utils.commands'
-        local disabled_filetypes = { '', 'NvimTree', 'DressingInput', 'SnacksInput', 'TelescopePrompt' }
+        local disabled_filetypes = { '', 'NvimTree', 'DressingInput', 'SnacksInput' }
 
         local handle_enabling = function()
             local ok, neocodeium = pcall(require, 'neocodeium')

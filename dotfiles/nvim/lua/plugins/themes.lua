@@ -116,12 +116,6 @@ local function apply_highlights()
         hi LspReferenceWrite guibg=none
         hi MiniCursorword guibg=none
         hi MiniCursorwordCurrent guibg=none
-        hi TelescopePreviewNormal guibg=none
-        hi TelescopePreviewBorder guibg=none
-        hi TelescopeResultsNormal guibg=none
-        hi TelescopeResultsBorder guibg=none
-        hi TelescopePromptNormal guibg=none
-        hi TelescopePromptBorder guibg=none
         hi LazyReasonSource guibg=none guifg=#5de4c7
         hi LazyReasonFt guibg=none guifg=#5de4c7
         hi DiagnosticSignOk guibg=none

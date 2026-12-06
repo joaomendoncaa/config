@@ -117,7 +117,7 @@ return {
             end
 
             key({ 'n', 'v' }, '<leader>sp', fzf.complete_path, '[S]earch [P]ath')
-            key('n', 'gR', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
+            key('n', 'gR', list_lsp_references, '[G]oto [R]eferences')
             key('n', 'gd', fzf.lsp_definitions, '[G]oto [D]efinition')
             key('n', 'gD', fzf.lsp_declarations, '[G]oto [D]eclaration')
             key('n', 'gI', fzf.lsp_implementations, '[G]oto [I]mplementation')
@@ -134,6 +134,7 @@ return {
             key('n', '<leader>ds', fzf.lsp_document_symbols, '[D]ocument [S]ymbols')
             key('n', '<leader>sw', fzf.lsp_workspace_symbols, '[W]orkspace [S]ymbols')
             key('n', '<leader>sSs', search_spelling, '[S]earch [S]pelling suggestions')
+            key({ 'n', 'v' }, '<leader>sc', fzf.command_history, '[S]earch [C]ommand history')
             key('n', '<leader>scf', search_files_config, '[S]earch [C]onfig [F]iles')
             key('n', '<leader>scp', search_plugins_config, '[S]earch [C]onfig [P]lugins')
             key('n', '<leader>se', search_enviroment, '[S]earch [E]nvironment Variables')
