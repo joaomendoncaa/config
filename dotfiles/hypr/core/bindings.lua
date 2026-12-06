@@ -2,6 +2,18 @@ local utils = require("core.utils")
 local quake = require("core.quake")
 local terminal = "uwsm app -- xdg-terminal-exec"
 local bind = utils.bind
+local SHELL = "/home/joao/lab/shell-gpui/bin/shell-gpui"
+
+-- Run a shell IPC action when the shell is up, otherwise a fallback command.
+local function shell_or(fallback, target, method)
+	return string.format(
+		[[bash -c 'if pgrep -x shell-gpui >/dev/null; then %s ipc call %s %s; else %s; fi']],
+		SHELL,
+		target,
+		method,
+		fallback
+	)
+end
 
 local function window_resize(dx, dy)
 	return function()
@@ -29,23 +41,35 @@ bind("SUPER + CTRL + ALT + Z", "Reset zoom", function()
 	hl.config({ cursor = { zoom_factor = 1 } })
 end)
 
-bind("SUPER + SHIFT + Z", "Toggle zen mode", utils.quickshell_ipc("zen", "toggle"))
+bind("SUPER + SHIFT + Z", "Toggle zen mode", utils.shell_ipc("zen", "toggle"))
 
--- SUPER+D: tap toggles voxtype, hold (>=400ms) push-to-talk
--- (start on hold, transcribe+paste+submit on release).
--- ESC while the gesture is active cancels: discards the recording and
--- kills the OSD ("voxtype record cancel" resets the state file to idle).
--- SUPER+ESCAPE is hijacked from the power menu for the duration of the
--- gesture, since SUPER is necessarily held while dictating.
+-- SUPER+D: tap toggles voxtype, hold (>=400ms) is push-to-talk.
+-- ESC cancels for the whole dictation session (gesture or tap/toggle): it
+-- discards the recording and kills the OSD. SUPER+ESCAPE is hijacked while
+-- ESC is bound, since SUPER is held while dictating.
 local SUPER_D_KEYCODE = 40 -- xkb keycode for D (kernel 32 + 8)
 local PTT_THRESHOLD_MS = 400
 
 local ptt_state = "idle" -- idle | pending | hold
+local toggle_active = false -- a tap-owned dictation session is still running
 local ptt_timer = nil
+local toggle_watch = nil
+local toggle_seen_active = false
+local toggle_ticks = 0
 local esc_bound = false
 
 local function voxtype_record(action)
 	hl.exec_cmd("/home/joao/.local/bin/voxtype record " .. action)
+end
+
+local function voxtype_state()
+	local f = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/voxtype/state", "r")
+	if not f then
+		return "idle"
+	end
+	local s = (f:read("*a") or ""):gsub("%s", "")
+	f:close()
+	return s
 end
 
 -- While dictating on the speakers, drop the sink volume to near-silence so it
@@ -86,7 +110,7 @@ end
 -- bindings (hl.unbind matches by displayKey, ignoring submap).
 local power_menu_bind = hl.bind(
 	"SUPER + ESCAPE",
-	hl.dsp.exec_cmd(utils.quickshell_ipc("power-menu", "toggle")),
+	hl.dsp.exec_cmd(utils.shell_ipc("power-menu", "toggle")),
 	{ description = "Power menu" }
 )
 
@@ -115,19 +139,67 @@ local function unbind_escape()
 	end, { timeout = 1, type = "oneshot" })
 end
 
+-- ESC stays bound while any part of a dictation session is active.
+local function dictation_active()
+	return ptt_state ~= "idle" or toggle_active
+end
+
 local function ptt_end()
 	ptt_state = "idle"
 	if ptt_timer then
 		ptt_timer:set_enabled(false)
 	end
-	unbind_escape()
+	-- A tap keeps dictation (and therefore ESC) alive after the release.
+	if not toggle_active then
+		unbind_escape()
+	end
+end
+
+local TOGGLE_POLL_MS = 250
+local TOGGLE_START_GRACE_TICKS = 40 -- ~10s for the daemon to flip to recording
+
+local function stop_toggle_watch()
+	toggle_seen_active = false
+	toggle_ticks = 0
+	if toggle_watch then
+		toggle_watch:set_enabled(false)
+	end
+end
+
+-- Poll the state file while a tap/toggle session owns dictation. Wait for an
+-- active phase first: the daemon flips to "recording" asynchronously.
+local function start_toggle_watch()
+	toggle_seen_active = false
+	toggle_ticks = 0
+	if toggle_watch then
+		toggle_watch:set_enabled(true)
+		return
+	end
+	toggle_watch = hl.timer(function()
+		if not toggle_active then
+			stop_toggle_watch()
+			return
+		end
+		toggle_ticks = toggle_ticks + 1
+		local state = voxtype_state()
+		if state == "recording" or state == "streaming" or state == "transcribing" or state == "outputting" then
+			toggle_seen_active = true
+		elseif toggle_seen_active or toggle_ticks > TOGGLE_START_GRACE_TICKS then
+			-- Session finished (or never started): hand ESC back.
+			toggle_active = false
+			stop_toggle_watch()
+			unbind_escape()
+		end
+	end, { timeout = TOGGLE_POLL_MS, type = "repeat" })
 end
 
 local function ptt_cancel()
-	if ptt_state == "idle" then
+	if not dictation_active() then
 		return
 	end
+	toggle_active = false
 	ptt_end()
+	stop_toggle_watch()
 	voxtype_record("cancel")
 	run_sync(RESTORE_CMD)
 end
@@ -141,13 +213,13 @@ local function ensure_ptt_binds()
 		if hl.get_current_submap() ~= "" then
 			hl.dispatch(hl.dsp.submap("reset"))
 		end
-	end, { description = "Dictation: cancel (ESC while holding SUPER+D)", submap_universal = true })
+	end, { description = "Dictation: cancel (ESC)", submap_universal = true })
 	ptt_esc_bind = hl.bind("ESCAPE", function()
 		ptt_cancel()
 		if hl.get_current_submap() ~= "" then
 			hl.dispatch(hl.dsp.submap("reset"))
 		end
-	end, { description = "Dictation: cancel (ESC while holding SUPER+D)", submap_universal = true })
+	end, { description = "Dictation: cancel (ESC)", submap_universal = true })
 	ptt_esc_bind:set_enabled(false)
 	ptt_super_esc_bind:set_enabled(false)
 end
@@ -194,8 +266,12 @@ hl.on("input.keyboard.key", function(keycode, _, state)
 		return
 	end
 	if ptt_state == "pending" then
+		-- Tap: the toggle session outlives the key release, so keep ESC bound
+		-- and poll until voxtype is idle again (covers on, off, transcription).
+		toggle_active = true
 		ptt_end()
 		run_sync(TOGGLE_CMD)
+		start_toggle_watch()
 		voxtype_record("toggle --no-auto-submit")
 	elseif ptt_state == "hold" then
 		ptt_end()
@@ -222,7 +298,7 @@ hl.bind(
 )
 hl.bind(
 	"SUPER + V",
-	hl.dsp.exec_cmd(utils.quickshell_ipc("launcher", "openClipboard")),
+	hl.dsp.exec_cmd(utils.shell_ipc("launcher", "openClipboard")),
 	{ description = "Clipboard Manager" }
 )
 hl.bind("SUPER + S", hl.dsp.layout("togglesplit"), { description = "Toggle Split" })
@@ -252,6 +328,11 @@ hl.bind(
 	{ description = "Youtube Music" }
 )
 hl.bind(
+	"SUPER + SHIFT + M",
+	hl.dsp.exec_cmd(utils.shell_ipc("launcher", "openMemes")),
+	{ description = "Memes" }
+)
+hl.bind(
 	"SUPER + SHIFT + B",
 	hl.dsp.exec_cmd("omarchy-launch-webapp 'http://localhost:3000'"),
 	{ description = "Development Browser" }
@@ -267,13 +348,26 @@ hl.bind(
 	hl.dsp.exec_cmd('omarchy-launch-webapp "https://translate.google.pt/?sl=auto&tl=en&op=translate"'),
 	{ description = "Launch Translator" }
 )
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(utils.quickshell_ipc("launcher", "toggle")), { description = "Open Launcher" })
+hl.bind(
+	"SUPER + SPACE",
+	hl.dsp.exec_cmd(shell_or(SHELL .. " --launcher", "launcher", "toggle")),
+	{ description = "Open Launcher" }
+)
 hl.bind(
 	"SUPER + SHIFT + SPACE",
-	hl.dsp.exec_cmd([[bash -c 'if pgrep -x quickshell >/dev/null; then pkill -x quickshell; else quickshell & fi']]),
-	{ description = "Toggle Quickshell" }
+	hl.dsp.exec_cmd("/home/joao/lab/shell-gpui/shell gpui"),
+	{ description = "Restart shell-gpui" }
 )
-bind("SUPER + CTRL + SPACE", "Background switcher", "omarchy-menu background")
+hl.bind(
+	"SUPER + SHIFT + C",
+	hl.dsp.exec_cmd("/home/joao/lab/shell-gpui/bin/shell-canvas toggle"),
+	{ description = "Canvas" }
+)
+bind(
+	"SUPER + CTRL + SPACE",
+	"Background switcher",
+	shell_or("omarchy-menu background", "launcher", "openBackground")
+)
 
 hl.bind("SUPER + H", hl.dsp.focus({ direction = "l" }), { description = "Focus Left" })
 hl.bind("SUPER + L", hl.dsp.focus({ direction = "r" }), { description = "Focus Right" })
@@ -375,21 +469,21 @@ hl.define_submap("comms", "reset", function()
 end)
 hl.bind("SUPER + C", hl.dsp.submap("comms"), { description = "Enter comms submap" })
 
--- Push submap state to quickshell bar (left-side indicator)
+-- Push submap state to the shell bar (left-side indicator)
 hl.on("keybinds.submap", function(submap)
 	if submap == "" then
-		hl.exec_cmd(utils.quickshell_ipc("submap", "clear"))
+		hl.exec_cmd(utils.shell_ipc("submap", "clear"))
 	else
-		hl.exec_cmd(utils.quickshell_ipc("submap", "set", submap))
+		hl.exec_cmd(utils.shell_ipc("submap", "set", submap))
 	end
 end)
 
 hl.on("hyprland.start", function()
 	local cur = hl.get_current_submap()
 	if cur == "" then
-		hl.exec_cmd(utils.quickshell_ipc("submap", "clear"))
+		hl.exec_cmd(utils.shell_ipc("submap", "clear"))
 	else
-		hl.exec_cmd(utils.quickshell_ipc("submap", "set", cur))
+		hl.exec_cmd(utils.shell_ipc("submap", "set", cur))
 	end
 end)
 
@@ -545,13 +639,15 @@ bind("SUPER + CTRL + code:21", "Shrink window left a lot", window_resize(300, 0)
 bind("SUPER + CTRL + SHIFT + code:20", "Shrink window up a lot", window_resize(0, -300))
 bind("SUPER + CTRL + SHIFT + code:21", "Expand window down a lot", window_resize(0, 300))
 
-bind("SUPER + mouse_down", "Zoom in", function()
+-- Wheel up (mouse_up) zooms in, wheel down (mouse_down) zooms out.
+-- Hyprland names these by scroll delta sign, not by direction on screen.
+bind("SUPER + mouse_up", "Zoom in", function()
 	local zoom = hl.get_config("cursor.zoom_factor") or 1
 	hl.config({ cursor = { zoom_factor = zoom + 1.5 } })
 end)
-bind("SUPER + mouse_up", "Zoom out", function()
+bind("SUPER + mouse_down", "Zoom out", function()
 	local zoom = hl.get_config("cursor.zoom_factor") or 1
-	hl.config({ cursor = { zoom_factor = 1 } })
+	hl.config({ cursor = { zoom_factor = math.max(1, zoom - 1.5) } })
 end)
 
 bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
@@ -592,7 +688,7 @@ bind("SUPER + code:61", "Monitor scaling up", "omarchy-hyprland-monitor-scaling 
 bind("SUPER + ALT + code:61", "Monitor scaling down", "omarchy-hyprland-monitor-scaling down")
 
 -- Dynamic CTRL+N/P: only intercept when helium is focused.
--- Layer shell surfaces (Quickshell popups) can't receive forwarded keys
+-- Layer shell surfaces (shell popups) can't receive forwarded keys
 -- via send_key_state("activewindow"), so we unbind when a layer opens,
 -- letting the keystroke reach the surface natively.
 -- bind/unbind are deferred via hl.timer to avoid iterator invalidation
@@ -653,3 +749,8 @@ do
 		end, { timeout = 500, type = "oneshot" })
 	end)
 end
+
+-- Blur the desktop behind the Superbar. Panels rely on the full-screen
+-- `shell-blur` layer alone: giving `shell-panel` its own blur rule made the
+-- area below y=40 double-blurred and left a visible band over the bar.
+hl.layer_rule({ name = "shell-gpui-superbar-blur", match = { namespace = "^shell-superbar$" }, blur = true })

@@ -17,7 +17,6 @@ utils.window(
 	{ no_focus = true }
 )
 
--- Browser tags and styling.
 utils.window(
 	"((google-)?[cC]hrom(e|ium)|[bB]rave-browser|[mM]icrosoft-edge|Vivaldi-stable|[hH]elium)",
 	{ tag = "+chromium-based-browser" }
@@ -33,22 +32,23 @@ utils.window("(chrome-youtube.com__-Default|chrome-app.zoom.us__wc_home-Default)
 
 utils.window({ title = ".*is sharing.*" }, { workspace = "special silent" })
 
--- Floating windows.
 utils.window({ tag = "floating-window" }, { float = true })
 utils.window({ tag = "floating-window" }, { center = true })
 utils.window({ tag = "floating-window" }, { size = { 875, 600 } })
 
+utils.window("^vidcut$", { float = true, center = true })
+
 utils.window(
-	"(org.omarchy.btop|org.omarchy.terminal|org.omarchy.bash|org.codeberg.dnkl.foot|org.gnome.NautilusPreviewer|org.gnome.Evince|com.gabm.satty|Omarchy|About|TUI.float|imv|mpv)",
+	"(org.omarchy.terminal|org.omarchy.bash|org.codeberg.dnkl.foot|org.gnome.NautilusPreviewer|org.gnome.Evince|com.gabm.satty|Omarchy|About|TUI.float|imv|mpv)",
 	{ tag = "+floating-window" }
 )
+utils.window("^org\\.omarchy\\.btop$", { float = true, center = true, size = { 1300, 850 } })
 utils.window({
 	class = "(xdg-desktop-portal-gtk|sublime_text|DesktopEditors|org.gnome.Nautilus)",
 	title = "^(Open.*Files?|Open [F|f]older.*|Save.*Files?|Save.*As|Save|All Files|.*wants to [open|save].*|[C|c]hoose.*)",
 }, { tag = "+floating-window" })
 utils.window("org.gnome.Calculator", { float = true })
 
--- Fullscreen screensaver.
 utils.window("org.omarchy.screensaver", { fullscreen = true })
 utils.window("org.omarchy.screensaver", { float = true })
 utils.window("org.omarchy.screensaver", { animation = "slide" })
@@ -203,7 +203,15 @@ utils.window({ title = "WebcamOverlay" }, {
 utils.window({ tag = "default-opacity" }, { opacity = "0.97 0.9" })
 
 hl.layer_rule({ match = { namespace = "^shell-blur$" }, blur = true })
-hl.layer_rule({ match = { namespace = "^(dictation-osd|volume-osd)$" }, blur = true, no_anim = true })
+-- shell-canvas: the drawing surface is transparent, so the desktop behind it
+-- stays blurred and the artwork floats over it.
+hl.layer_rule({ name = "shell-canvas-blur", match = { namespace = "^shell-canvas$" }, blur = true, no_anim = true })
+-- The volume OSD (osd-volume) gets blurred. The dictation surface
+-- (osd-dictation) is bigger than the visible plate, so blurring the whole
+-- surface would paint a blurred box around it; it only opts out of layer
+-- animations.
+hl.layer_rule({ match = { namespace = "^osd-volume$" }, blur = true, no_anim = true })
+hl.layer_rule({ match = { namespace = "^osd-dictation$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(shell-bar|superbar|power-menu)$" }, no_anim = true })
 
 hl.window_rule({ match = { class = "(Alacritty|kitty|foot)" }, scroll_touchpad = 1.5 })

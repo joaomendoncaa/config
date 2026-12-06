@@ -3,7 +3,7 @@ require("core.bindings")
 require("core.env")
 
 hl.on("hyprland.start", function()
-	-- mako replaced by quickshell native notifications in shell.qml
+	-- mako replaced by the shell's native notification server
 	hl.exec_cmd("uwsm-app -- fcitx5 --disable notificationitem")
 	hl.exec_cmd("uwsm-app -- swaybg -i ~/.config/omarchy/current/background -m fill")
 	hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
@@ -12,10 +12,14 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd --all")
 	hl.exec_cmd("uwsm app -- walker --gapplication-service")
 	hl.exec_cmd("agent-browser")
-	-- Ensure mako is stopped so quickshell's NotificationServer gets the DBus name
+	-- Ensure mako is stopped so the shell's NotificationServer gets the DBus name
 	hl.exec_cmd("systemctl --user stop mako.service 2>/dev/null")
-	-- Profiling: replace with quickshell-profile for JS symbol names in perf
-	hl.exec_cmd("quickshell")
+	-- Desktop shell is shell-gpui; it also starts hypridle (see
+	-- ~/lab/shell-gpui/hypridle.conf). SUPER+SHIFT+SPACE restarts it.
+	hl.exec_cmd("/home/joao/lab/shell-gpui/shell gpui")
+	-- Resident canvas daemon: parses the document and shapes its text once,
+	-- so the first SUPER+SHIFT+C opens in a few hundred ms, not a second.
+	hl.exec_cmd("/home/joao/lab/shell-gpui/bin/shell-canvas daemon")
 end)
 
 hl.config((function()
@@ -32,3 +36,4 @@ hl.config((function()
 end)())
 
 require("core.quake")
+require("core.startup")

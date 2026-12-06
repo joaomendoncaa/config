@@ -1,7 +1,5 @@
 M = {}
 
-local QUICKSHELL_CONFIG = "~/.config/quickshell"
-
 function M.read_theme()
 	local f = io.open(os.getenv("HOME") .. "/.config/theme/colors.json", "r")
 	if not f then
@@ -148,18 +146,11 @@ function M.is_window_terminal()
 	return terminal_classes[window.class:lower()] == true
 end
 
-function M.quickshell_ipc(target, method, ...)
+function M.shell_ipc(target, method, ...)
 	local args = table.concat({ ... }, " ")
-	return "quickshell ipc -p "
-		.. QUICKSHELL_CONFIG
-		.. " call "
-		.. target
-		.. " "
-		.. method
-		.. (args ~= "" and " " .. args or "")
+	local suffix = (args ~= "" and " " .. args or "")
+	return "/home/joao/lab/shell-gpui/bin/shell-gpui ipc call " .. target .. " " .. method .. suffix
 end
-
-M.QUICKSHELL_CONFIG = QUICKSHELL_CONFIG
 
 function M.universal_clipboard_shortcut(default_mods, default_key, terminal_mods, terminal_key)
 	return function()
