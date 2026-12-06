@@ -17,7 +17,18 @@ function dlp() {
 		echo "Usage: dlp <url> <output-name>" >&2
 		return 1
 	fi
-	yt-dlp -o "${2}.%(ext)s" "$1"
+	yt-dlp -o "${2}.%(ext)s" "$1" || return
+
+	# Newest file matching the output stem (post-merge ext is not known upfront).
+	local out
+	out="$(ls -1t -- "${2}".* 2>/dev/null | head -n1)"
+	[[ -n "$out" ]] || return
+
+	# text/uri-list is what file managers and chat apps accept for "paste this file".
+	out="$(realpath -- "$out")"
+	if command -v wl-copy >/dev/null 2>&1; then
+		wl-copy --type text/uri-list "file://$out" && echo "Copied $out to clipboard"
+	fi
 }
 
 function add_to_path() {
