@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # sourcer: clone (or fork+clone) a GitHub repo into ~/lab and create a detached tmux session.
-# Async-safe: invoke with `run-shell -b`; progress via quickshell `fyi`, never blocks tmux.
+# Async-safe: invoke with `run-shell -b`; progress via the shell's `fyi`, never blocks tmux.
 # Usage: sourcer [clone|fork] <owner/repo|github-url> [client_tty]
 #   The prompt form `sourcer "fork owner/repo"` also works.
 

@@ -9,8 +9,8 @@ fi
 
 if obs-cmd recording status-active >/dev/null 2>&1; then
 	obs-cmd recording stop
-	qs ipc call recording setRecording false
+	/home/joao/lab/shell-gpui/bin/shell-gpui ipc call recording setRecording false
 else
 	obs-cmd recording start
-	qs ipc call recording setRecording true
+	/home/joao/lab/shell-gpui/bin/shell-gpui ipc call recording setRecording true
 fi
