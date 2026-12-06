@@ -13,6 +13,38 @@
             ],
             "enabled": true,
             "type": "local"
+        },
+        "figma": {
+            "type": "local",
+            "command": [
+                "/home/joao/.local/share/mise/shims/bunx",
+                "figma-developer-mcp",
+                "--stdio",
+                "--no-telemetry",
+                "--image-dir",
+                "/home/joao/.local/share/figma-mcp/images"
+            ],
+            "environment": {
+                "FIGMA_API_KEY": "{file:/home/joao/.local/share/figma-mcp/token}",
+                "FRAMELINK_TELEMETRY": "off",
+                "DO_NOT_TRACK": "1"
+            },
+            "timeout": 60000,
+            "enabled": true
+        },
+        "servers": {
+          "browse": {
+            "type": "local",
+            "command": [
+              "/home/joao/.local/bin/browse",
+              "mcp"
+            ],
+            "cwd": "/home/joao",
+            "pool": true,
+            "environment": {
+              "OPENCODE_BROWSER_RUNTIME": "auto-update"
+            }
+          }
         }
     },
     "model": "opencode-go/deepseek-v4.1-flash",
