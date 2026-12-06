@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+# No `-e` on purpose: a UI/IPC failure must never cost the recording.
+set -uo pipefail
+
+# The shell owns the recording dot; a shell that is down must not block us.
+set_recording() {
+    /home/joao/lab/shell-gpui/bin/shell-gpui ipc call recording setRecording "$1" >/dev/null 2>&1 || true
+}
 
 PID_FILE="/tmp/gpu-screen-recorder.pid"
+PATH_FILE="/tmp/gpu-screen-recorder.path"
+LOG_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/record-screen.log"
+
+log() {
+    printf '%(%Y-%m-%d %H:%M:%S)T %s\n' -1 "$*" >>"$LOG_FILE" 2>/dev/null || true
+}
 
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${OMARCHY_SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos/screen-recordings/}}"
@@ -12,26 +24,93 @@ if [[ ! -d "$OUTPUT_DIR" ]]; then
     exit 1
 fi
 
-if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-    kill "$(cat "$PID_FILE")"
+# The pid of the running recorder, or nothing when none is running.
+recorder_pid() {
+    local pid
+    [[ -f "$PID_FILE" ]] || return 1
+    pid=$(cat "$PID_FILE" 2>/dev/null) || return 1
+    [[ -n "$pid" ]] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    printf '%s' "$pid"
+}
+
+# The file this recorder wrote; old sessions fall back to the newest mp4.
+recording_file() {
+    local path
+    if [[ -s "$PATH_FILE" ]]; then
+        path=$(cat "$PATH_FILE" 2>/dev/null)
+        if [[ -n "$path" && -f "$path" ]]; then
+            printf '%s' "$path"
+            return 0
+        fi
+    fi
+    find "$OUTPUT_DIR" -maxdepth 1 -name '*.mp4' -printf '%T@ %p\n' 2>/dev/null |
+        sort -rn | head -n 1 | cut -d' ' -f2-
+}
+
+# gpu-screen-recorder finalizes the mp4 (moov atom) as it exits; copying the
+# path before that hands apps an incomplete file.
+wait_for_recorder_exit() {
+    local pid=$1 i
+    for ((i = 0; i < 50; i++)); do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 0.05
+    done
+    return 1
+}
+
+# text/uri-list is what file managers and chat apps accept for a pasted file.
+copy_to_clipboard() {
+    local file=$1
+    [[ -n "$file" && -f "$file" ]] || {
+        log "nothing to copy (file=${file:-empty})"
+        return 1
+    }
+    if ! wl-copy --type text/uri-list "file://$file"; then
+        sleep 0.2
+        if ! wl-copy --type text/uri-list "file://$file"; then
+            log "wl-copy failed for $file"
+            return 1
+        fi
+    fi
+    log "copied $file"
+}
+
+# The card is the hand-off to the editor: fyi runs this command on click.
+notify_ready() {
+    local file=$1 safe name
+    [[ -n "$file" && -f "$file" ]] || return 0
+    printf -v safe '%q' "$file"
+    name=$(basename "$file")
+    (
+        fyi "Screen recording saved to clipboard" "$name · click to trim and clip" low 10 "vidcut $safe" "" "" "" 1
+    ) >/dev/null 2>&1 &
+}
+
+if pid=$(recorder_pid); then
+    file=$(recording_file)
+    kill "$pid" 2>/dev/null || true
     rm -f "$PID_FILE"
     # Update UI first: nothing below may prevent the dot from turning off
-    qs ipc call recording setRecording false
-    # find (not ls glob) survives an empty dir under set -euo pipefail
-    last_file=$(find "$OUTPUT_DIR" -maxdepth 1 -name '*.mp4' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)
-    if [[ -n "$last_file" ]]; then
-        wl-copy --type text/uri-list "file://$last_file" &
-    fi
+    set_recording false
+    wait_for_recorder_exit "$pid" || log "recorder $pid still running after 2.5s"
+    copy_to_clipboard "$file" || true
+    notify_ready "$file"
+    rm -f "$PATH_FILE"
 else
-    rm -f "$PID_FILE"
+    rm -f "$PID_FILE" "$PATH_FILE"
     # Stale state self-heal: recorder gone but dot still on
-    qs ipc call recording setRecording false
-    REGION_SELECTION=$(slurp -f "%wx%h+%x+%y")
+    set_recording false
+    REGION_SELECTION=$(slurp -f "%wx%h+%x+%y") || exit 0
     if [[ -z "$REGION_SELECTION" ]]; then
         exit 0
     fi
     filename=$(date +%Y-%m-%d_%H-%M-%S).mp4
-    qs ipc call recording setRecording true
-    gpu-screen-recorder -w "$REGION_SELECTION" -c mp4 -k h264 -ac aac -f 60 -fm vfr -cursor yes -restore-portal-session yes -cr full -fallback-cpu-encoding yes -o "$OUTPUT_DIR/$filename" -q very_high -a device:default_output &
-    echo $! > "$PID_FILE"
+    output="$OUTPUT_DIR/$filename"
+    set_recording true
+    gpu-screen-recorder -w "$REGION_SELECTION" -c mp4 -k h264 -ac aac -f 60 -fm vfr -cursor yes -restore-portal-session yes -cr full -fallback-cpu-encoding yes -o "$output" -q very_high -a device:default_output &
+    pid=$!
+    printf '%s\n' "$pid" >"$PID_FILE"
+    printf '%s\n' "$output" >"$PATH_FILE"
+    log "started pid=$pid file=$output"
 fi

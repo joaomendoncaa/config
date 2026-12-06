@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# vidcut — trim and clip a screen recording. The GPUI binary lives in
+# ~/lab/shell-gpui/bin/vidcut; this wrapper gives notifications and the shell
+# a stable PATH name for it.
+
+set -euo pipefail
+
+bin="${VIDCUT_BIN:-$HOME/lab/shell-gpui/bin/vidcut}"
+
+if [[ ! -x "$bin" ]]; then
+	if command -v fyi >/dev/null 2>&1; then
+		fyi "vidcut is not built" "Run ~/lab/shell-gpui/bin/build-vidcut" critical || true
+	fi
+	printf 'vidcut: %s is missing; build it with ~/lab/shell-gpui/bin/build-vidcut\n' "$bin" >&2
+	exit 1
+fi
+
+exec "$bin" "$@"
