@@ -47,8 +47,8 @@ qBittorrent is capped at **15 MB/s writes** on the root device and given a low I
 download can't freeze the desktop. Tune it in `docker-compose.yml` under `blkio_config`.
 
 System-wide dirty-page limits are not part of this stack; they live in
-`dotfiles/sysctl/99-io-latency.conf` (install with
-`sudo install -m644 dotfiles/sysctl/99-io-latency.conf /etc/sysctl.d/`).
+`etc/sysctl.d/99-io-latency.conf` (install with
+`sudo install -m644 etc/sysctl.d/99-io-latency.conf /etc/sysctl.d/`).
 
 Media folders are marked `chattr +C` (no btrfs CoW/compression on video).
 

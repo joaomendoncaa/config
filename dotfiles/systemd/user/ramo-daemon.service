@@ -4,7 +4,7 @@ Description=Ramo session picker daemon
 
 [Service]
 Type=simple
-ExecStart="/home/joao/lab/ramo/target/release/ramo" daemon start
+ExecStart="/home/joao/.cargo/bin/ramo" daemon start
 Restart=on-failure
 RestartSec=2
 
