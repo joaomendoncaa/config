@@ -1,0 +1,12 @@
+[Unit]
+Description=Set Corsair RAM RGB to white
+Documentation=https://github.com/CalcProgrammer1/OpenRGB
+After=systemd-modules-load.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ram-white
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
