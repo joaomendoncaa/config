@@ -116,9 +116,9 @@ if echo "$types" | grep -q '^text/' || echo "$types" | grep -qx 'UTF8_STRING\|ST
     rm -f "$tmp"
     exit 0
   fi
-  # voxtype's post_output hook writes the pasted transcript here; tag that entry.
+  # The dictation bridge writes the pasted transcript here; tag that entry.
   dictation=false
-  marker="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/voxtype/last-dictation"
+  marker="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hex-osd/last-dictation"
   if [ -f "$marker" ] && cmp -s "$tmp" "$marker"; then
     dictation=true
     rm -f "$marker"

@@ -1,5 +1,6 @@
 local utils = require("core.utils")
 local quake = require("core.quake")
+local workspace_history = require("core.workspace_history")
 local terminal = "uwsm app -- xdg-terminal-exec"
 local bind = utils.bind
 local SHELL = "/home/joao/lab/shell-gpui/bin/shell-gpui"
@@ -43,10 +44,11 @@ end)
 
 bind("SUPER + SHIFT + Z", "Toggle zen mode", utils.shell_ipc("zen", "toggle"))
 
--- SUPER+D: tap toggles voxtype, hold (>=400ms) is push-to-talk.
--- ESC cancels for the whole dictation session (gesture or tap/toggle): it
--- discards the recording and kills the OSD. SUPER+ESCAPE is hijacked while
--- ESC is bound, since SUPER is held while dictating.
+-- SUPER+D: tap toggles Hex, hold (>=400ms) is push-to-talk. A held utterance
+-- auto-submits, a tap does not. ESC cancels for the whole dictation session
+-- (gesture or tap/toggle): it discards the recording and kills the OSD.
+-- SUPER+ESCAPE is hijacked while ESC is bound, since SUPER is held while
+-- dictating.
 local SUPER_D_KEYCODE = 40 -- xkb keycode for D (kernel 32 + 8)
 local PTT_THRESHOLD_MS = 400
 
@@ -58,26 +60,26 @@ local toggle_seen_active = false
 local toggle_ticks = 0
 local esc_bound = false
 
-local function voxtype_record(action)
-	hl.exec_cmd("/home/joao/.local/bin/voxtype record " .. action)
+local function hex_record(action)
+	hl.exec_cmd(SHELL .. " ipc call dictation " .. action)
 end
 
-local function voxtype_state()
-	local f = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/voxtype/state", "r")
-	if not f then
-		return "idle"
+-- The shell owns the Hex client; ask it for the capture phase.
+local function hex_state()
+	local p = io.popen(SHELL .. " ipc call dictation state 2>/dev/null")
+	local out = p and p:read("*a") or ""
+	if p then
+		p:close()
 	end
-	local s = (f:read("*a") or ""):gsub("%s", "")
-	f:close()
-	return s
+	return out:gsub("%s", "")
 end
 
 -- While dictating on the speakers, drop the sink volume to near-silence so it
 -- does not bleed into the microphone. The pre-dictation volume is saved in
--- $XDG_RUNTIME_DIR/voxtype/ducked-vol and restored when dictation ends.
+-- $XDG_RUNTIME_DIR/shell-gpui-ducked-vol and restored when dictation ends.
 local SPEAKERS_SINK = "alsa_output.usb-Logitech_Logi_Z407_00000000-01.analog-stereo"
 local DUCK_VOLUME = "20%"
-local DUCKED_VOL_FILE = "$XDG_RUNTIME_DIR/voxtype/ducked-vol"
+local DUCKED_VOL_FILE = "$XDG_RUNTIME_DIR/shell-gpui-ducked-vol"
 
 local DUCK_CMD = 'sink="$(pactl get-default-sink)"; f="'
 	.. DUCKED_VOL_FILE
@@ -91,11 +93,6 @@ local RESTORE_CMD = 'f="'
 	.. '"; if [ -f "$f" ]; then pactl set-sink-volume "'
 	.. SPEAKERS_SINK
 	.. '" "$(cat "$f")"; rm -f "$f"; fi'
-local TOGGLE_CMD = 'state="$(cat "$XDG_RUNTIME_DIR/voxtype/state" 2>/dev/null || printf idle)"; if [ "$state" = "idle" ] || [ "$state" = "stopped" ]; then '
-	.. DUCK_CMD
-	.. "; else "
-	.. RESTORE_CMD
-	.. "; fi"
 
 local function run_sync(sh)
 	local p = io.popen("bash -c '" .. sh .. "' 2>/dev/null")
@@ -181,8 +178,8 @@ local function start_toggle_watch()
 			return
 		end
 		toggle_ticks = toggle_ticks + 1
-		local state = voxtype_state()
-		if state == "recording" or state == "streaming" or state == "transcribing" or state == "outputting" then
+		local state = hex_state()
+		if state == "recording" or state == "transcribing" then
 			toggle_seen_active = true
 		elseif toggle_seen_active or toggle_ticks > TOGGLE_START_GRACE_TICKS then
 			-- Session finished (or never started): hand ESC back.
@@ -200,7 +197,7 @@ local function ptt_cancel()
 	toggle_active = false
 	ptt_end()
 	stop_toggle_watch()
-	voxtype_record("cancel")
+	hex_record("cancel")
 	run_sync(RESTORE_CMD)
 end
 
@@ -251,13 +248,18 @@ hl.bind("SUPER + D", function()
 	end
 	ptt_state = "pending"
 	bind_escape()
+	if toggle_active then
+		-- A tap-owned session is running; this press only waits for the tap
+		-- that stops it, so do not arm the hold timer.
+		return
+	end
 	ptt_timer = hl.timer(function()
 		if ptt_state ~= "pending" then
 			return
 		end
 		ptt_state = "hold"
 		run_sync(DUCK_CMD)
-		voxtype_record("start --auto-submit")
+		hex_record("start")
 	end, { timeout = PTT_THRESHOLD_MS, type = "oneshot" })
 end, { description = "Dictate (tap: toggle, hold: push-to-talk)" })
 
@@ -266,16 +268,28 @@ hl.on("input.keyboard.key", function(keycode, _, state)
 		return
 	end
 	if ptt_state == "pending" then
-		-- Tap: the toggle session outlives the key release, so keep ESC bound
-		-- and poll until voxtype is idle again (covers on, off, transcription).
-		toggle_active = true
-		ptt_end()
-		run_sync(TOGGLE_CMD)
-		start_toggle_watch()
-		voxtype_record("toggle --no-auto-submit")
+		if toggle_active then
+			-- Second tap: stop the session that outlives the key release.
+			-- Keep ESC bound; the watch unbinds it once Hex is idle again.
+			ptt_end()
+			hex_record("stop")
+			run_sync(RESTORE_CMD)
+		else
+			-- First tap: start a session that outlives the key release, and
+			-- poll until Hex is idle again (covers recording and transcription).
+			toggle_active = true
+			ptt_end()
+			run_sync(DUCK_CMD)
+			hex_record("start")
+			start_toggle_watch()
+		end
 	elseif ptt_state == "hold" then
 		ptt_end()
-		voxtype_record("stop")
+		-- Held utterances auto-submit; tap/toggle ones do not. Start the
+		-- watcher while this recording is still open, so it snapshots the
+		-- previous History entry instead of racing the new one.
+		hl.exec_cmd(SHELL .. " ipc call dictation submit")
+		hex_record("stop")
 		run_sync(RESTORE_CMD)
 	end
 end)
@@ -384,7 +398,12 @@ hl.bind("SUPER + CTRL + L", window_resize(80, 0), { description = "Resize Right"
 hl.bind("SUPER + CTRL + K", window_resize(0, -80), { description = "Resize Up", repeating = true })
 hl.bind("SUPER + CTRL + J", window_resize(0, 80), { description = "Resize Down", repeating = true })
 
-hl.bind("SUPER + TAB", hl.dsp.focus({ workspace = "previous" }), { description = "Switch to last visited workspace" })
+hl.bind("SUPER + TAB", function()
+	local target = workspace_history.previous()
+	if target then
+		hl.dispatch(hl.dsp.focus({ workspace = target }))
+	end
+end, { description = "Switch to last visited workspace" })
 hl.bind("SUPER + CTRL + TAB", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
 
 hl.define_submap("toggles", "reset", function()

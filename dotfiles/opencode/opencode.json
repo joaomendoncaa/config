@@ -78,10 +78,6 @@
             "branch": "quattro",
             "description": "Use for any question/implementation regarding Omarchy: Quattro (the 4th major release of Omarchy)",
             "repository": "github.com/basecamp/omarchy"
-        },
-        "voxtype": {
-            "description": "Use for patching voxtype",
-            "path": "~/lab/voxtype"
         }
     },
     "share": "manual",

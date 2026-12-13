@@ -10,8 +10,8 @@ import qs.Core
 Item {
     id: root
 
-    readonly property string statePath: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype/state"
-    readonly property string stateJsonPath: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype/state.json"
+    readonly property string statePath: Quickshell.env("XDG_RUNTIME_DIR") + "/hex-osd/state"
+    readonly property string stateJsonPath: Quickshell.env("XDG_RUNTIME_DIR") + "/hex-osd/state.json"
 
     property string state: "idle"
     property int maxDurationSecs: 0

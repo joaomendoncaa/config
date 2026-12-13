@@ -15,7 +15,7 @@ Item {
     if (!entry.type) return
     var key = entryKey(entry)
     if (history.length > 0 && entryKey(history[0]) === key) {
-      // The poll can see the text before voxtype's hook drops its marker:
+      // The poll can see the text before the bridge drops its marker:
       // upgrade the top entry instead of dropping the late dictation flag.
       if (entry.dictation && !history[0].dictation) {
         history[0].dictation = true

@@ -14,7 +14,6 @@ Android/
 .local/share/mise/
 .local/share/pnpm/
 .local/share/hyprwhspr/
-.local/share/voxtype/
 .local/share/cam-blur/
 .local/share/pywhispercpp/
 .local/share/godot/
