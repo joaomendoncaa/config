@@ -77,13 +77,26 @@ copy_to_clipboard() {
 }
 
 # The card is the hand-off to the editor: fyi runs this command on click.
+# A first-frame thumbnail is painted on the card so the recording is
+# recognisable without opening it.
 notify_ready() {
-    local file=$1 safe name
+    local file=$1 safe name thumb card=()
     [[ -n "$file" && -f "$file" ]] || return 0
     printf -v safe '%q' "$file"
     name=$(basename "$file")
+    thumb="${XDG_CACHE_HOME:-$HOME/.cache}/shell-gpui/thumbs/${name%.*}.jpg"
+    if mkdir -p "$(dirname "$thumb")" &&
+        ffmpeg -v error -nostdin -threads 1 -filter_threads 1 -i "$file" \
+            -map 0:v:0 -an -sn -dn -frames:v 1 \
+            -vf "scale=176:112:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=176:112" \
+            -q:v 5 -y "$thumb" >/dev/null 2>&1 &&
+        [[ -s "$thumb" ]]; then
+        card=("image=$thumb")
+    else
+        rm -f "$thumb"
+    fi
     (
-        fyi "Screen recording saved to clipboard" "$name · click to trim and clip" low 10 "vidcut $safe" "" "" "" 1
+        fyi "Screen recording saved to clipboard" "$name · click to trim and clip" low 10 "vidcut $safe" "" "" "" 1 "${card[@]}"
     ) >/dev/null 2>&1 &
 }
 
