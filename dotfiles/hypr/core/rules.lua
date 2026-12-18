@@ -227,7 +227,7 @@ hl.window_rule({ match = { class = "com.mitchellh.ghostty" }, scroll_touchpad = 
 -- Coords are the original absolute values (2560-wide layout).
 utils.window({ initial_title = "chatgpt\\.com_/" }, { float = true, size = { 600, 800 }, move = { 1947, 47 } })
 utils.window({ initial_title = "translate\\.google\\..*/" }, { float = true, size = { 600, 800 }, move = { 1343, 47 } })
-hl.window_rule({ match = { initial_class = "steam_app_230410" }, render_unfocused = true })
+hl.window_rule({ match = { initial_class = "steam_app_230410" }, render_unfocused = true, confine_pointer = true })
 hl.window_rule({ match = { initial_class = "Aether" }, float = true })
 hl.window_rule({ match = { initial_class = "Aether" }, size = { 1259, 1000 } })
 hl.window_rule({ match = { initial_class = "Aether" }, center = true })

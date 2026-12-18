@@ -1,0 +1,21 @@
+[Unit]
+Description=Friday local-first voice assistant
+After=pipewire.service graphical-session.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/joao/lab/friday
+Environment=HOME=/home/joao
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=PATH=/home/joao/.local/bin:/home/joao/.local/share/mise/installs/node/lts/bin:/home/joao/.local/share/mise/installs/node/lts/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/joao/lab/friday/.venv/bin/python -m friday daemon
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

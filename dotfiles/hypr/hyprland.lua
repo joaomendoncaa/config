@@ -36,4 +36,3 @@ hl.config((function()
 end)())
 
 require("core.quake")
-require("core.startup")
