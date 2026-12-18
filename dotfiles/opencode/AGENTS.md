@@ -1,14 +1,11 @@
 # Global instructions
 
-## shell-gpui
+- When replying, follow ISO 24495-1:2023;
+- Respect the invaluable time of the human reading your output by replying in the shortest way possible and going straight to the point;
+- Avoid qualifying speech, unnecessary introductions, repetition, or explanations on a tangent;
+- When explicitly asked to be brief, be extremely concise;
 
-When working in or on `~/lab/shell-gpui`, read
-`/home/joao/lab/shell-gpui/AGENTS.md` before touching the shell. In short:
+## Working with Visualizations and/or prototypes
 
-- Never start, stop or restart the live shell (`shell gpui|quickshell|toggle`,
-  `pkill shell-gpui`) unless the user explicitly asks to apply a change.
-- The bar, panels and OSDs are layer-shell surfaces; special workspaces cannot
-  hide them. Test visually with `bin/agent-sandbox`.
-- `bin/agent-sandbox rebuild` builds, installs and restarts the sandbox.
-  `bin/agent-sandbox promote` is the only command that may restart the live
-  shell, and only on request.
+- When you're asked to help visualize, inline a chart, diagram, tree, map, mockup, or prototype, build one self-contained HTML page, check it with `html_preview`, then show it inline with `html_render`. Do not output ASCII art, Mermaid, code blocks, file paths, or an external browser page unless asked to explicitly;
+- In OpenCode these tools are deferred: find them with `search` inside `execute` instead of assuming they are absent. Prototype iterations render every round inline;
