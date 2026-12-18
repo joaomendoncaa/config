@@ -53,7 +53,7 @@ Keep it beautiful but restrained: clean typography, generous spacing, one accent
 
 ### 4. Hand it over
 
-Send the file or open it for the user. They'll click through whenever they get to it. The interesting moments are "wait, that shouldn't be possible" and "huh, I assumed X would be different" — those are bugs in the *idea*, which is the whole point. If they want new actions or a new scenario, add them; prototypes evolve.
+Inside T3 Code, check the file with `html_preview` and show it inline with `html_render`; outside T3 Code, send the file or open it for the user. They'll click through whenever they get to it. The interesting moments are "wait, that shouldn't be possible" and "huh, I assumed X would be different" — those are bugs in the *idea*, which is the whole point. If they want new actions or a new scenario, add them; prototypes evolve.
 
 ### 5. Capture the answer and the prototype
 

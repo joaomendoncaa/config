@@ -20,7 +20,7 @@ If invoked bare with no subject, ask what to prototype — one line, no preamble
 
 1. **Never touch production code.** Exploration happens on an isolated prototype surface. Integration happens once, after the user picks. A prototype that edits the real page to exist has already spent the thing it was meant to protect.
 2. **Throwaway from day one, and clearly marked as such.** Put it close enough to the real thing that context is obvious (next to the module or page it prototypes for), but name it so a casual reader can see it's a prototype, not production. Follow the project's existing layout conventions; don't invent a new top-level structure.
-3. **Trivial to run.** One command from the project's task runner, or one file the user double-clicks. No thinking required to start it.
+3. **Trivial to run, and shown inline in T3 Code.** One command from the project's task runner, or one file the user double-clicks. No thinking required to start it. Inside T3 Code, the file is the source: check it with `html_preview` and show it inline with `html_render`; do not hand over a file path or open a browser tab unless the user asked for a live app or full-window page.
 4. **No persistence by default.** State lives in memory. Persistence is usually the thing being *checked*, not something the prototype depends on. If the question is explicitly about a database, use a scratch one with an obvious "PROTOTYPE, wipe me" name.
 5. **Real content, never lorem ipsum.** Actual product-shaped copy, plausible names and numbers, taken from fixtures or seed data when the project has them.
 6. **Surface the answer.** The state panel updates after every action (logic); every variant is reachable and interactive (UI). Nothing hidden behind "imagine this part".

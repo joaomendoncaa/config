@@ -42,7 +42,7 @@ Pick the branch that gives the most realistic context without touching productio
 
 - **Hosted in an existing page's context (preferred when a host exists).** Create a dedicated prototype surface — `/prototype/<slug>`, or the framework's equivalent — that *reuses* the real page's chrome, data fetching, layout and density, and swaps only the piece under exploration. The real route stays untouched. A variant judged in an empty shell looks fine in ways it isn't; a variant judged against the real sidebar, header and data does not.
 - **Editing the live route** is only acceptable when the user explicitly asks to compare in place. Then gate on `?v=<n>`, keep production files otherwise unchanged, and hide the picker in production builds (`process.env.NODE_ENV !== 'production'` or equivalent).
-- **No project / static context.** A single self-contained HTML file — inline CSS and JS — the user opens directly in a browser.
+- **No project / static context.** A single self-contained HTML file — inline CSS and JS. The file is the source; inside T3 Code show it inline with `html_preview` then `html_render`, otherwise the user opens it directly in a browser.
 
 ### The stage
 
@@ -58,7 +58,7 @@ Everything else in the harness is yours; the picker is not.
 
 ## Phase 5 — Verify and hand off
 
-Run the harness. Flip through every variant yourself before showing it to the user: each renders, each interaction responds, each variant is distinguishable from the others at a glance, and the console is clean. If browser tooling is available, screenshot each variant.
+Run the harness. Flip through every variant yourself before showing it to the user: each renders, each interaction responds, each variant is distinguishable from the others at a glance, and the console is clean. If browser tooling is available, screenshot each variant. Inside T3 Code, show the picker inline with `html_preview` then `html_render`.
 
 Then present the set and **stop — the choice belongs to the user**:
 
@@ -67,7 +67,7 @@ Then present the set and **stop — the choice belongs to the user**:
 | 1 | Quiet | Minimal motion, borders over shadows | The product is a daily-use tool | Least memorable |
 | 2 | Editorial | Large type, generous whitespace | The moment deserves weight | Eats vertical space |
 
-Close with where the picker is running (URL or file path) and the keys to flip.
+Close with where the picker is running (inline render, URL or file path) and the keys to flip.
 
 **Completion criterion:** every variant is reachable from the picker and behaves correctly; no console errors; the table names each variant's tradeoff honestly.
 
