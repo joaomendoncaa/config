@@ -177,8 +177,13 @@ utils.window(
 	{ fullscreen = true, tag = "-default-opacity", opacity = "1 1", idle_inhibit = "fullscreen" }
 )
 
-utils.window("steam", { float = true, idle_inhibit = "fullscreen" })
-utils.window({ class = "steam", title = "Steam" }, { center = true, size = { 1100, 700 } })
+utils.window("steam", {
+	float = true,
+	center = true,
+	idle_inhibit = "fullscreen",
+	suppress_event = "x11configurerequest",
+})
+utils.window({ class = "steam", title = "Steam" }, { size = { 1100, 700 } })
 utils.window("steam.*", { tag = "-default-opacity", opacity = "1 1" })
 utils.window({ class = "steam", title = "Friends List" }, { size = { 460, 800 } })
 
