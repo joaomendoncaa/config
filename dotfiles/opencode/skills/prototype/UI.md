@@ -58,7 +58,7 @@ Everything else in the harness is yours; the picker is not.
 
 ## Phase 5 — Verify and hand off
 
-Run the harness. Flip through every variant yourself before showing it to the user: each renders, each interaction responds, each variant is distinguishable from the others at a glance, and the console is clean. If browser tooling is available, screenshot each variant. Inside T3 Code, show the picker inline with `html_preview` then `html_render`.
+Run the harness. Flip through every variant yourself before showing it to the user: each renders, each interaction responds, each variant is distinguishable from the others at a glance, and the console is clean. If browser tooling is available, screenshot each variant. Inside T3 Code, show the picker inline once with `html_preview` then `html_render`, after all checks; never render it again in the same turn.
 
 Then present the set and **stop — the choice belongs to the user**:
 
