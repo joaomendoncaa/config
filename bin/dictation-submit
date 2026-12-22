@@ -1,0 +1,84 @@
+#!/usr/bin/python3
+"""Press Return once a held dictation has pasted, without involving shell-gpui."""
+
+import json
+import os
+import socket
+import subprocess
+import time
+
+HEX = "/home/joao/.local/bin/hex"
+YDOTOOL = "/usr/bin/ydotool"
+
+
+def latest_id():
+    try:
+        out = subprocess.run(
+            [HEX, "history", "--json", "--limit", "1"],
+            capture_output=True,
+            check=True,
+            timeout=2,
+        ).stdout
+        entry = json.loads(out)["entries"][0]
+        return int(entry["id"])
+    except Exception:
+        return 0
+
+
+def state():
+    support = os.environ.get(
+        "HEX_APPLICATION_SUPPORT_DIR", os.path.expanduser("~/.local/share/hex")
+    )
+    try:
+        with open(os.path.join(support, "local-api.json")) as f:
+            api = json.load(f)
+        body = json.dumps({"version": 6, "command": "status"}).encode()
+        request = (
+            b"POST /control HTTP/1.1\r\n"
+            b"Host: 127.0.0.1\r\n"
+            + f"Authorization: Bearer {api['token']}\r\n".encode()
+            + b"Content-Type: application/json\r\n"
+            + f"Content-Length: {len(body)}\r\n".encode()
+            + b"Connection: close\r\n\r\n"
+            + body
+        )
+        with socket.create_connection(("127.0.0.1", int(api["port"])), timeout=0.8) as s:
+            s.settimeout(0.8)
+            s.sendall(request)
+            response = bytearray()
+            while True:
+                chunk = s.recv(4096)
+                if not chunk:
+                    break
+                response.extend(chunk)
+        split = response.index(b"\r\n\r\n") + 4
+        reply = json.loads(response[split:])
+        return reply["capture"]["state"]
+    except Exception:
+        return None
+
+
+def main():
+    before = latest_id()
+    for _ in range(600):
+        current = state()
+        if current is None or current == "idle":
+            break
+        time.sleep(0.1)
+
+    after = before
+    for _ in range(100):
+        current = latest_id()
+        if current > before:
+            after = current
+            break
+        time.sleep(0.03)
+    if after <= before:
+        return
+
+    time.sleep(0.12)
+    subprocess.run([YDOTOOL, "key", "28:1", "28:0"], check=False)
+
+
+if __name__ == "__main__":
+    main()

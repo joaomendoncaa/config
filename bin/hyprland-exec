@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Launch a command through Hyprland's exec dispatcher so Hyprland records the
+# workspace at launch time in HL_INITIAL_WORKSPACE_TOKEN. Windows that take a
+# while to map still land on that workspace even if focus moved away.
+set -euo pipefail
+
+# Already inside a terminal (e.g. runner's "run in terminal"): keep the tty.
+if [ -t 0 ] || [ -t 1 ]; then
+	exec "$@"
+fi
+
+cmd=""
+for arg in "$@"; do
+	printf -v escaped '%q' "$arg"
+	cmd+="${cmd:+ }$escaped"
+done
+
+lua=${cmd//\\/\\\\}
+lua=${lua//\"/\\\"}
+lua=${lua//$'\n'/\\n}
+lua=${lua//$'\r'/\\r}
+lua=${lua//$'\t'/\\t}
+
+exec hyprctl eval "hl.dispatch(hl.dsp.exec_cmd(\"$lua\"))" >/dev/null
