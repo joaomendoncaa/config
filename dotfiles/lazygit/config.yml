@@ -4,6 +4,8 @@ gui:
     authorColors:
       'joaomendoncaa': '#ff0000'
 disableStartupPopups: true
+update:
+  method: never
 keybinding:
   universal:
     prevItem: <c-p>
