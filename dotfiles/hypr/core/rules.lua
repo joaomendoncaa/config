@@ -169,8 +169,14 @@ utils.window({ tag = "chromium-based-browser", title = "^Meet - .+" }, {
 
 utils.window("qemu", { tag = "-default-opacity", opacity = "1 1" })
 
--- Barebones NixOS VM (bin/vm-nixos): pin to workspace 10.
 utils.window({ title = "vm-nixos" }, { workspace = "10" })
+
+utils.window("^com\\.joaomendoncaa\\.clankers$", { workspace = "11" })
+utils.window("^steam_app_230410$", { workspace = "9", no_initial_focus = true })
+utils.window("^org\\.telegram\\.desktop$", { workspace = "3", no_initial_focus = true })
+utils.window({ initial_title = "^web\\.whatsapp\\.com_/" }, { workspace = "3", no_initial_focus = true })
+utils.window({ initial_title = "^mail\\.proton\\.me_/.*" }, { workspace = "3", no_initial_focus = true })
+utils.window({ initial_title = "^(pro\\.)?x\\.com_/" }, { workspace = "4", no_initial_focus = true })
 
 utils.window(
 	"com.libretro.RetroArch",
@@ -227,7 +233,7 @@ hl.window_rule({ match = { class = "com.mitchellh.ghostty" }, scroll_touchpad = 
 -- Coords are the original absolute values (2560-wide layout).
 utils.window({ initial_title = "chatgpt\\.com_/" }, { float = true, size = { 600, 800 }, move = { 1947, 47 } })
 utils.window({ initial_title = "translate\\.google\\..*/" }, { float = true, size = { 600, 800 }, move = { 1343, 47 } })
-hl.window_rule({ match = { initial_class = "steam_app_230410" }, render_unfocused = true, confine_pointer = true })
+hl.window_rule({ match = { initial_class = "steam_app_230410" }, render_unfocused = true })
 hl.window_rule({ match = { initial_class = "Aether" }, float = true })
 hl.window_rule({ match = { initial_class = "Aether" }, size = { 1259, 1000 } })
 hl.window_rule({ match = { initial_class = "Aether" }, center = true })

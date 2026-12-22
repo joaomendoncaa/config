@@ -4,6 +4,8 @@ local workspace_history = require("core.workspace_history")
 local terminal = "uwsm app -- xdg-terminal-exec"
 local bind = utils.bind
 local SHELL = "/home/joao/lab/shell-gpui/bin/shell-gpui"
+local HEX = "/home/joao/.local/bin/hex"
+local DICTATION_SUBMIT = "/home/joao/.config.jmmm.sh/bin/dictation-submit"
 
 -- Run a shell IPC action when the shell is up, otherwise a fallback command.
 local function shell_or(fallback, target, method)
@@ -61,12 +63,12 @@ local toggle_ticks = 0
 local esc_bound = false
 
 local function hex_record(action)
-	hl.exec_cmd(SHELL .. " ipc call dictation " .. action)
+	hl.exec_cmd(HEX .. " dictation " .. action)
 end
 
--- The shell owns the Hex client; ask it for the capture phase.
+-- Talk to the Hex daemon directly; the shell is only the OSD.
 local function hex_state()
-	local p = io.popen(SHELL .. " ipc call dictation state 2>/dev/null")
+	local p = io.popen(HEX .. " status --json 2>/dev/null | /usr/bin/jq -r '.capture.state // empty'")
 	local out = p and p:read("*a") or ""
 	if p then
 		p:close()
@@ -288,7 +290,7 @@ hl.on("input.keyboard.key", function(keycode, _, state)
 		-- Held utterances auto-submit; tap/toggle ones do not. Start the
 		-- watcher while this recording is still open, so it snapshots the
 		-- previous History entry instead of racing the new one.
-		hl.exec_cmd(SHELL .. " ipc call dictation submit")
+		hl.exec_cmd(DICTATION_SUBMIT)
 		hex_record("stop")
 		run_sync(RESTORE_CMD)
 	end
