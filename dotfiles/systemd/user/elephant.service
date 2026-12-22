@@ -5,6 +5,7 @@ After=xdg-desktop-autostart.target
 [Service]
 Type=simple
 ExecStart=elephant
+UnsetEnvironment=HL_INITIAL_WORKSPACE_TOKEN
 Restart=on-failure
 
 [Install]
