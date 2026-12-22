@@ -1,32 +1,31 @@
 {
-  "animations": true,
-  "diffs": {
-    "view": "split",
-    "wrap": "word"
-  },
-  "keybinds": {
-    "model.cycle_favorite": "f2",
-    "model.cycle_favorite_reverse": "f1",
-    "model.cycle_recent": "none",
-    "session.line.down": "ctrl+alt+n",
-    "session.line.up": "ctrl+alt+p"
-  },
-  "plugins": [
-    "/home/joao/.config/opencode/ramo"
-  ],
-  "session": {
-    "image_preview": true,
-    "scrollbar": false,
-    "sidebar": "hide",
-    "thinking": "hide"
-  },
-  "tabs": {
-    "enabled": false
-  },
-  "theme": {
-    "name": "system"
-  },
-  "prompt": {
-    "image_preview": true
-  }
+	"animations": true,
+	"diffs": {
+		"view": "split",
+		"wrap": "word"
+	},
+	"keybinds": {
+		"model.cycle_favorite": "f2",
+		"model.cycle_favorite_reverse": "f1",
+		"model.cycle_recent": "none",
+		"session.line.down": "ctrl+alt+n",
+		"session.line.up": "ctrl+alt+p"
+	},
+	"plugins": ["/home/joao/.config/opencode/ramo"],
+	"session": {
+		"image_preview": true,
+		"scrollbar": false,
+		"sidebar": "hide",
+		"thinking": "hide",
+		"verbosity": "low"
+	},
+	"tabs": {
+		"enabled": false
+	},
+	"theme": {
+		"name": "system"
+	},
+	"prompt": {
+		"image_preview": true
+	}
 }
