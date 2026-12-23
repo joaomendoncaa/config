@@ -10,7 +10,7 @@ local DICTATION_SUBMIT = "/home/joao/.config.jmmm.sh/bin/dictation-submit"
 -- Run a shell IPC action when the shell is up, otherwise a fallback command.
 local function shell_or(fallback, target, method)
 	return string.format(
-		[[bash -c 'if pgrep -x shell-gpui >/dev/null; then %s ipc call %s %s; else %s; fi']],
+		[[bash -c 'if pgrep -x shell-gpui >/dev/null || pgrep -x shell-blood >/dev/null; then %s ipc call %s %s; else %s; fi']],
 		SHELL,
 		target,
 		method,
@@ -371,12 +371,12 @@ hl.bind(
 )
 hl.bind(
 	"SUPER + SHIFT + SPACE",
-	hl.dsp.exec_cmd("/home/joao/lab/shell-gpui/shell gpui"),
-	{ description = "Restart shell-gpui" }
+	hl.dsp.exec_cmd("/home/joao/lab/shell-blood/shell toggle"),
+	{ description = "Swap shell-gpui / shell-blood" }
 )
 hl.bind(
 	"SUPER + SHIFT + C",
-	hl.dsp.exec_cmd("/home/joao/lab/shell-gpui/bin/shell-canvas toggle"),
+	hl.dsp.exec_cmd("/home/joao/lab/shell-blood/canvas"),
 	{ description = "Canvas" }
 )
 bind(

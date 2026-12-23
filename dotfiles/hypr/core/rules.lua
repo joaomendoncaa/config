@@ -172,7 +172,7 @@ utils.window("qemu", { tag = "-default-opacity", opacity = "1 1" })
 utils.window({ title = "vm-nixos" }, { workspace = "10" })
 
 utils.window("^com\\.joaomendoncaa\\.clankers$", { workspace = "11" })
-utils.window("^steam_app_230410$", { workspace = "9", no_initial_focus = true })
+utils.window("^steam_app_230410$", { workspace = "9", no_initial_focus = true, float = true, center = true })
 utils.window(
 	{ class = "^org\\.telegram\\.desktop$", initial_title = "^Telegram$" },
 	{ workspace = "3", no_initial_focus = true }

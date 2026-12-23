@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+uid="$(id -u)"
+runtime_dir="/run/user/$uid"
+if [[ -S "$runtime_dir/systemd/private" ]]; then
+	export XDG_RUNTIME_DIR="$runtime_dir"
+	export DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus"
+fi
+
+restart_hex=false
+if systemctl --user is-active --quiet hex.service; then
+	restart_hex=true
+	systemd-run --user --quiet --collect --unit="hex-restore-$$" \
+		/usr/bin/env PATH=/usr/bin:/bin HOME="$HOME" \
+		/bin/sh -c '
+			uid=$(id -u)
+			export XDG_RUNTIME_DIR="/run/user/$uid"
+			export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus"
+			tail --pid="$1" -f /dev/null 2>/dev/null
+			systemctl --user start hex.service
+		' _ "$$" >/dev/null 2>&1 || true
+	systemctl --user stop hex.service
+fi
+
+restore_hex() {
+	if [[ "$restart_hex" == true ]]; then
+		restart_hex=false
+		systemctl --user start hex.service >/dev/null 2>&1 || true
+	fi
+}
+trap restore_hex EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+
+status=0
+"$@" || status=$?
+exit "$status"
