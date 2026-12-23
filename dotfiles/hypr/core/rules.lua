@@ -173,7 +173,10 @@ utils.window({ title = "vm-nixos" }, { workspace = "10" })
 
 utils.window("^com\\.joaomendoncaa\\.clankers$", { workspace = "11" })
 utils.window("^steam_app_230410$", { workspace = "9", no_initial_focus = true })
-utils.window("^org\\.telegram\\.desktop$", { workspace = "3", no_initial_focus = true })
+utils.window(
+	{ class = "^org\\.telegram\\.desktop$", initial_title = "^Telegram$" },
+	{ workspace = "3", no_initial_focus = true }
+)
 utils.window({ initial_title = "^web\\.whatsapp\\.com_/" }, { workspace = "3", no_initial_focus = true })
 utils.window({ initial_title = "^mail\\.proton\\.me_/.*" }, { workspace = "3", no_initial_focus = true })
 utils.window({ initial_title = "^(pro\\.)?x\\.com_/" }, { workspace = "4", no_initial_focus = true })
@@ -193,7 +196,10 @@ utils.window({ class = "steam", title = "Steam" }, { size = { 1100, 700 } })
 utils.window("steam.*", { tag = "-default-opacity", opacity = "1 1" })
 utils.window({ class = "steam", title = "Friends List" }, { size = { 460, 800 } })
 
-utils.window("org.telegram.desktop", { focus_on_activate = false })
+utils.window(
+	{ class = "^org\\.telegram\\.desktop$", initial_title = "^Telegram$" },
+	{ focus_on_activate = false }
+)
 
 utils.window("(Alacritty|kitty|com.mitchellh.ghostty|foot|wezterm)", { tag = "+terminal" })
 utils.window({ tag = "terminal" }, { tag = "-default-opacity", opacity = "0.97 0.9" })
